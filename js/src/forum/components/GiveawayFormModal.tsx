@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import Select from 'flarum/common/components/Select';
 import FormModal from 'flarum/common/components/FormModal';
 import type { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import type Mithril from 'mithril';
@@ -125,20 +126,16 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
     return (
       <div className="Form-group GiveawayFormModal-contest">
         <label>{t('label')}</label>
-        <select
-          className="FormControl"
+        <Select
+          wrapperAttrs={{ className: 'GwSelect' }}
           value={id ? `c${id}` : ''}
-          onchange={(e: Event) => {
-            const v = (e.target as HTMLSelectElement).value;
-            this.contestId(v ? parseInt(v.slice(1), 10) : null);
+          options={{
+            '': extractText(t('none')),
+            ...(id && !known ? { [`c${id}`]: extractText(t('current')) } : {}),
+            ...Object.fromEntries(list.map((c) => [`c${c.id}`, c.title])),
           }}
-        >
-          <option value="">{t('none')}</option>
-          {id && !known && <option value={`c${id}`}>{t('current')}</option>}
-          {list.map((c) => (
-            <option value={`c${c.id}`}>{c.title}</option>
-          ))}
-        </select>
+          onchange={(v: string) => this.contestId(v ? parseInt(v.slice(1), 10) : null)}
+        />
         {id && (
           <div className="GiveawayFormModal-contestMode">
             {(['prize', 'raffle'] as const).map((mode) => (
@@ -161,6 +158,11 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
         <p className="helpText">{t(id ? (this.contestMode() === 'prize' ? 'help_prize' : 'help_raffle') : 'help')}</p>
       </div>
     );
+  }
+
+  /** A contest prize that pays places: its winners are whoever placed, so the count isn't set here. */
+  paysPlaces(): boolean {
+    return this.offersContests() ? !!this.contestId() && this.contestMode() === 'prize' : this.attrs.giveaway?.contestLink?.mode === 'prize';
   }
 
   /** Sent only when the contest part changed, so editing other fields never touches the link. */
@@ -292,18 +294,13 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
         {this.categories.length > 0 &&
           this.field(
             t('category_label'),
-            <select
-              className="FormControl"
-              value={this.categoryId()}
-              onchange={(e: Event) => this.categoryId(parseInt((e.target as HTMLSelectElement).value, 10) || 0)}
-            >
-              <option value={0}>{t('category_none')}</option>
-              {this.categories.map((c) => (
-                <option value={c.id} selected={this.categoryId() === c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            // Keyed "c12", not 12: integer-like keys would be re-sorted ahead of "None".
+            <Select
+              wrapperAttrs={{ className: 'GwSelect' }}
+              value={this.categoryId() ? `c${this.categoryId()}` : ''}
+              options={{ '': extractText(t('category_none')), ...Object.fromEntries(this.categories.map((c) => [`c${c.id}`, c.name])) }}
+              onchange={(v: string) => this.categoryId(v ? parseInt(v.slice(1), 10) : 0)}
+            />
           )}
       </>
     );
@@ -337,7 +334,15 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
         </div>
 
         <div className="GiveawayFormModal-row">
-          {this.numberField(t('winner_count_label'), this.winnerCount, 1, undefined, this.drawn())}
+          {this.paysPlaces()
+            ? this.numberField(
+                t('winner_count_label'),
+                this.winnerCount,
+                1,
+                app.translator.trans('ernestdefoe-giveaways.forum.contests.winners_by_places'),
+                true
+              )
+            : this.numberField(t('winner_count_label'), this.winnerCount, 1, undefined, this.drawn())}
           {this.numberField(t('post_bonus_label'), this.postBonus, 0, t('post_bonus_help'))}
         </div>
         <div className="GiveawayFormModal-row">

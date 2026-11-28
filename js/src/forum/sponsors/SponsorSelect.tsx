@@ -1,4 +1,6 @@
 import app from 'flarum/forum/app';
+import Select from 'flarum/common/components/Select';
+import extractText from 'flarum/common/utils/extractText';
 import Component from 'flarum/common/Component';
 import type Mithril from 'mithril';
 import { listSponsors } from '../../common/sponsors';
@@ -32,19 +34,12 @@ export default class SponsorSelect extends Component<SponsorSelectAttrs> {
     return (
       <div className="Form-group SponsorSelect">
         <label>{t('select_label')}</label>
-        <select
-          className="FormControl"
+        <Select
+          wrapperAttrs={{ className: 'GwSelect' }}
           value={this.attrs.value ? `s${this.attrs.value}` : ''}
-          onchange={(e: Event) => {
-            const v = (e.target as HTMLSelectElement).value;
-            this.attrs.onchange(v ? parseInt(v.slice(1), 10) : null);
-          }}
-        >
-          <option value="">{t('select_none')}</option>
-          {list.map((s) => (
-            <option value={`s${s.id}`}>{s.name}</option>
-          ))}
-        </select>
+          options={{ '': extractText(t('select_none')), ...Object.fromEntries(list.map((s) => [`s${s.id}`, s.name])) }}
+          onchange={(v: string) => this.attrs.onchange(v ? parseInt(v.slice(1), 10) : null)}
+        />
         <p className="helpText">{t('select_help')}</p>
       </div>
     );

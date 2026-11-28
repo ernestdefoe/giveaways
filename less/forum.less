@@ -1292,3 +1292,10 @@ html:not(#x-hi) .GiveawayPage-contest a {
   label { font-weight: normal; }
 }
 .GiveawayFormModal-contestPlaces { max-width: 160px; }
+
+// Giveaways' dropdowns use core's Select (line-height 1, its own caret), so a
+// phone's 16px font fits the 36px control; full width in our forms.
+.GwSelect {
+  display: block;
+  select { width: 100%; }
+}

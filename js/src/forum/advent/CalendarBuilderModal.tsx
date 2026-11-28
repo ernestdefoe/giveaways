@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import Select from 'flarum/common/components/Select';
 import FormModal from 'flarum/common/components/FormModal';
 import type { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
@@ -247,16 +248,15 @@ export default class CalendarBuilderModal extends FormModal<CalendarBuilderAttrs
       <>
         <div className="Form-group">
           <label>{t('kind')}</label>
-          <select
-            className="FormControl"
+          <Select
+            wrapperAttrs={{ className: 'GwSelect' }}
             value={d.kind}
             disabled={locked}
-            onchange={(e: Event) => (d.kind = (e.target as HTMLSelectElement).value as EditorDoor['kind'])}
-          >
-            {KINDS.filter((k) => k !== 'exchange' || choices.length || d.kind === 'exchange').map((k) => (
-              <option value={k}>{t(`kind_${k}`)}</option>
-            ))}
-          </select>
+            options={Object.fromEntries(
+              KINDS.filter((k) => k !== 'exchange' || choices.length || d.kind === 'exchange').map((k) => [k, extractText(t(`kind_${k}`))])
+            )}
+            onchange={(v: string) => (d.kind = v as EditorDoor['kind'])}
+          />
           <p className="helpText">{t(`kind_${d.kind}_help`)}</p>
         </div>
         <div className="Form-group">
@@ -434,16 +434,12 @@ export default class CalendarBuilderModal extends FormModal<CalendarBuilderAttrs
     return (
       <div className="Form-group">
         <label>{t('exchange')}</label>
-        <select
-          className="FormControl"
-          value={String(d.exchangeId ?? '')}
-          onchange={(e: Event) => (d.exchangeId = parseInt((e.target as HTMLSelectElement).value, 10) || null)}
-        >
-          <option value="">{t('exchange_pick')}</option>
-          {choices.map((x) => (
-            <option value={String(x.id)}>{x.title}</option>
-          ))}
-        </select>
+        <Select
+          wrapperAttrs={{ className: 'GwSelect' }}
+          value={d.exchangeId ? `x${d.exchangeId}` : ''}
+          options={{ '': extractText(t('exchange_pick')), ...Object.fromEntries(choices.map((x) => [`x${x.id}`, x.title])) }}
+          onchange={(v: string) => (d.exchangeId = v ? parseInt(v.slice(1), 10) : null)}
+        />
       </div>
     );
   }
