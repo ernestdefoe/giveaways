@@ -48,6 +48,78 @@ class DrawService
         return true;
     }
 
+    /**
+     * A raffle among a fixed list of members (a contest's entrants): each gets
+     * one entry, then the usual seeded, verifiable draw runs. Entries added
+     * twice are ignored, so a retried call changes nothing.
+     *
+     * @param list<int> $userIds
+     */
+    public function drawAmong(Giveaway $giveaway, array $userIds): bool
+    {
+        $now = Carbon::now();
+        foreach (array_chunk(array_values(array_unique(array_map('intval', $userIds))), 500) as $chunk) {
+            GiveawayEntry::query()->insertOrIgnore(array_map(fn (int $uid) => [
+                'giveaway_id' => $giveaway->id, 'user_id' => $uid, 'entries' => 1,
+                'sources' => json_encode(['contest' => 1]), 'created_at' => $now, 'updated_at' => $now,
+            ], $chunk));
+        }
+
+        return $this->draw($giveaway);
+    }
+
+    /**
+     * A prize by placing, not by chance: everyone placed in one of $places
+     * wins, best place first (ties share a place, so there can be more winners
+     * than places). Claimed like a draw: only an active giveaway is paid, once.
+     *
+     * @param array<int, int> $placed user id => place
+     * @param list<int> $places
+     */
+    public function payPlaces(Giveaway $giveaway, array $placed, array $places): bool
+    {
+        $lock = $this->cache->lock('ernestdefoe-giveaways.draw.'.$giveaway->id, 30);
+        if (! $lock->get()) {
+            return false;
+        }
+        try {
+            $winners = array_filter($placed, fn (int $place) => in_array($place, $places, true));
+            uksort($winners, fn (int $a, int $b) => [$winners[$a], $a] <=> [$winners[$b], $b]);
+
+            $paid = $giveaway->getConnection()->transaction(function () use ($giveaway, $winners) {
+                $locked = Giveaway::query()->whereKey($giveaway->id)->lockForUpdate()->first();
+                if (! $locked || $locked->status !== 'active') {
+                    return false;
+                }
+                $pos = 0;
+                foreach (array_keys($winners) as $uid) {
+                    $w = new GiveawayWinner();
+                    $w->giveaway_id = $locked->id;
+                    $w->user_id = $uid;
+                    $w->position = ++$pos;
+                    $w->created_at = Carbon::now();
+                    $w->save();
+                }
+                // No seed: nothing was left to chance. The hash records who placed where.
+                $locked->status = 'drawn';
+                $locked->entrant_hash = hash('sha256', implode(',', array_map(fn ($uid, $place) => "$uid:$place", array_keys($winners), $winners)));
+                $locked->drawn_at = Carbon::now();
+                $locked->save();
+
+                return true;
+            });
+        } finally {
+            $lock->release();
+        }
+
+        if ($paid) {
+            $giveaway->refresh();
+            $this->notifyWinners($giveaway, array_keys($winners));
+        }
+
+        return $paid;
+    }
+
     private function drawLocked(Giveaway $giveaway): void
     {
         // Claim the draw atomically. The scheduled run and a manager's "Draw now"

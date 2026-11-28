@@ -4,6 +4,7 @@ namespace ErnestDefoe\Giveaways;
 
 use Carbon\Carbon;
 use Carbon\Exceptions\InvalidFormatException;
+use ErnestDefoe\Giveaways\Contests\ContestLinks;
 use ErnestDefoe\Giveaways\Sponsors\Sponsor;
 use Flarum\Foundation\ValidationException;
 use Flarum\Locale\TranslatorInterface;
@@ -16,7 +17,7 @@ use Flarum\User\User;
  */
 class GiveawayWriter
 {
-    public function __construct(protected TranslatorInterface $translator, protected RichText $rich)
+    public function __construct(protected TranslatorInterface $translator, protected RichText $rich, protected ContestLinks $contests)
     {
     }
 
@@ -46,6 +47,7 @@ class GiveawayWriter
         $this->basics($g, $attrs, $actor, $errors);
         $this->settings($g, $attrs, $errors);
         $this->checks($g, $attrs, $actor, $before, $beforeEnds, $errors);
+        $this->contest($g, $attrs, $actor, $errors);
 
         if ($errors) {
             throw new ValidationException($errors);
@@ -113,6 +115,58 @@ class GiveawayWriter
             $g->winner_count = max(1, min(100, (int) $attrs['winnerCount']));
         }
         $this->sponsorAndCategory($g, $attrs, $actor);
+    }
+
+    /**
+     * A Rosette contest's prize: `contestId` (null unlinks), `contestMode`
+     * ("prize" pays `contestPlaces`, "raffle" draws among the entrants).
+     * ContestLinks decides who may link which contest. Only while the
+     * giveaway is still running, and never a calendar's draw. Its end becomes
+     * the contest's: it is paid when the contest's results are final.
+     *
+     * @param array<string, mixed> $attrs
+     * @param array<string, string> $errors
+     */
+    private function contest(Giveaway $g, array $attrs, User $actor, array &$errors): void
+    {
+        if (! array_key_exists('contestId', $attrs)) {
+            return;
+        }
+        $t = fn (string $key) => $this->translator->trans("ernestdefoe-giveaways.api.contests.$key");
+        if ($g->exists && ! in_array($g->status, ['active', 'draft'], true)) {
+            $errors['contestId'] = $t('locked');
+
+            return;
+        }
+        if (! $attrs['contestId']) {
+            $g->contest_id = $g->contest_mode = $g->contest_places = null;
+
+            return;
+        }
+        if ($g->calendar_id) {
+            $errors['contestId'] = $t('calendar');
+
+            return;
+        }
+
+        $mode = $attrs['contestMode'] ?? 'prize';
+        $places = ContestLinks::places($attrs['contestPlaces'] ?? '1');
+        if (! in_array($mode, ['prize', 'raffle'], true)) {
+            $errors['contestMode'] = $t('mode');
+        } elseif ($mode === 'prize' && $places === null) {
+            $errors['contestPlaces'] = $t('places');
+        }
+        if ($errors) {
+            return;
+        }
+
+        $finalAt = $this->contests->check($actor, (int) $attrs['contestId']);
+        $g->contest_id = (int) $attrs['contestId'];
+        $g->contest_mode = $mode;
+        $g->contest_places = $mode === 'prize' ? implode(',', $places ?? []) : null;
+        if ($finalAt) {
+            $g->ends_at = $finalAt;
+        }
     }
 
     /**

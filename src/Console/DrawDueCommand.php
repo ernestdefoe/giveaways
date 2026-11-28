@@ -25,6 +25,8 @@ class DrawDueCommand extends AbstractCommand
     {
         $due = Giveaway::query()
             ->where('status', 'active')
+            // A contest's prize waits for the contest's final results (PayContestPrizes).
+            ->whereNull('contest_id')
             ->whereNotNull('ends_at')
             ->where('ends_at', '<=', Carbon::now())
             ->get();

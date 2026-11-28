@@ -33,7 +33,8 @@
         "flarum/approval": "A giveaway added in the composer goes public when its post is approved.",
         "ernestdefoe/bespoke": "A widget host for the \"Today's door\" advent calendar widget.",
         "fof/forum-widgets-core": "A widget host for the \"Today's door\" advent calendar widget.",
-        "flarum/gdpr": "Members' sponsor consents are included in their data export and erased with their account."
+        "flarum/gdpr": "Members' sponsor consents are included in their data export and erased with their account.",
+        "ernestdefoe/rosette": "Make a giveaway a contest prize or an entrant raffle."
     },
     "autoload": {
         "psr-4": {
@@ -61,7 +62,8 @@
                 "ernestdefoe/secret-santa",
                 "ernestdefoe/bespoke",
                 "fof/forum-widgets-core",
-                "flarum/gdpr"
+                "flarum/gdpr",
+                "ernestdefoe/rosette"
             ]
         }
     },
@@ -70,7 +72,8 @@
         "flarum/testing": "^2.0",
         "ernestdefoe/festoon": "^1.4",
         "ernestdefoe/secret-santa": "^1.0",
-        "flarum/gdpr": "^2.0"
+        "flarum/gdpr": "^2.0",
+        "ernestdefoe/rosette": "^1.0"
     },
     "scripts": {
         "test": [

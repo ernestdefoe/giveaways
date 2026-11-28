@@ -4,6 +4,7 @@ namespace ErnestDefoe\Giveaways\Api\Resource;
 
 use ErnestDefoe\Giveaways\Api\GiveawayPresenter;
 use ErnestDefoe\Giveaways\ClaimService;
+use ErnestDefoe\Giveaways\Contests\ContestLinks;
 use ErnestDefoe\Giveaways\DrawService;
 use ErnestDefoe\Giveaways\EntryService;
 use ErnestDefoe\Giveaways\Giveaway;
@@ -64,6 +65,7 @@ class GiveawayResource extends AbstractDatabaseResource
         private readonly RichText $rich,
         private readonly Counter $counter,
         private readonly Consent $consent,
+        private readonly ContestLinks $contests,
     ) {
         $this->views = new \WeakMap();
     }
@@ -125,6 +127,11 @@ class GiveawayResource extends AbstractDatabaseResource
         $view = fn (Context $context) => $context->getActor()->assertCan('viewForum');
 
         return [
+            // The contests the actor may make a giveaway a prize of (empty without Rosette).
+            Endpoint\Endpoint::make('contestChoices')
+                ->route('GET', '/contest-choices')
+                ->authenticated()
+                ->action(fn (Context $context) => ['meta' => ['contests' => $this->contests->choices($context->getActor())]]),
             Endpoint\Endpoint::make('entrants')
                 ->route('GET', '/{id}/entrants')
                 ->action(function (Context $context) use ($view) {
@@ -220,6 +227,9 @@ class GiveawayResource extends AbstractDatabaseResource
             // Write-only.
             $input(Schema\Integer::make('categoryId')->nullable())->visible(false),
             $input(Schema\Integer::make('sponsorId')->nullable())->visible(false),
+            $input(Schema\Integer::make('contestId')->nullable())->visible(false),
+            $input(Schema\Str::make('contestMode')->nullable())->visible(false),
+            $input(Schema\Str::make('contestPlaces')->nullable())->visible(false),
             $input(Schema\Boolean::make('draft'))->visible(false),
             $input(Schema\Boolean::make('publish'))->visible(false),
         ];
@@ -232,6 +242,15 @@ class GiveawayResource extends AbstractDatabaseResource
         $fields[] = Schema\Str::make('sponsorConsentText')->nullable()
             ->visible(fn (Giveaway $g, Context $c) => $own($g, $c) && $g->sponsor_id && ! $c->getActor()->isGuest() && ! $c->endpoint instanceof Endpoint\Index)
             ->get(fn (Giveaway $g) => $g->sponsor ? $this->consent->sentence($g->sponsor, $g) : null);
+
+        // A contest prize: how it is won, and the contest's name and address only for viewers
+        // who can see the contest. For whoever manages the giveaway, what the form edits.
+        $contestPage = fn (Giveaway $g, Context $c) => $own($g, $c) && $g->contest_id && ! $c->endpoint instanceof Endpoint\Index;
+        $fields[] = Schema\Arr::make('contest')->nullable()->visible($contestPage)->get(fn (Giveaway $g, Context $c) => ($this->contests->summary((int) $g->contest_id, $c->getActor())
+            ?? ['id' => null, 'title' => null, 'slug' => null]) + ['mode' => $g->contest_mode, 'places' => ContestLinks::places($g->contest_places) ?? []]);
+        $fields[] = Schema\Arr::make('contestLink')->nullable()
+            ->visible(fn (Giveaway $g, Context $c) => $contestPage($g, $c) && $g->canBeManagedBy($c->getActor()))
+            ->get(fn (Giveaway $g) => ['id' => $g->contest_id, 'mode' => $g->contest_mode, 'places' => $g->contest_places]);
 
         foreach (self::PRESENTED as $name => [$type, $writable]) {
             $field = $type::make($name)->nullable()->visible($shown($name))->get($presented($name));
@@ -375,6 +394,10 @@ class GiveawayResource extends AbstractDatabaseResource
     {
         $actor->assertCan('giveaways.enter');
 
+        // A contest's prize is won in the contest.
+        if ($g->contest_id) {
+            throw new ValidationException(['enter' => $this->translator->trans('ernestdefoe-giveaways.api.contests.enter_in_contest')]);
+        }
         // A calendar's draws are entered by opening its doors.
         if ($g->calendar_id) {
             throw new ValidationException(['enter' => $this->translator->trans('ernestdefoe-giveaways.api.advent.enter_on_calendar')]);
@@ -390,6 +413,10 @@ class GiveawayResource extends AbstractDatabaseResource
     {
         if (! $g->canBeManagedBy($actor)) {
             throw new PermissionDeniedException();
+        }
+        // Paid when the contest's results are final, never early by hand.
+        if ($g->status === 'active' && $g->contest_id) {
+            throw new ValidationException(['draw' => $this->translator->trans('ernestdefoe-giveaways.api.contests.draw_by_contest')]);
         }
         if ($g->status === 'active' && ! $g->canBeDrawnBy($actor)) {
             throw new ValidationException(['draw' => $this->translator->trans('ernestdefoe-giveaways.api.draw_not_ended')]);

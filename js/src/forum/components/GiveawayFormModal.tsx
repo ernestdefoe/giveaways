@@ -4,12 +4,13 @@ import type { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import type Mithril from 'mithril';
 import Button from 'flarum/common/components/Button';
 import Stream from 'flarum/common/utils/Stream';
+import extractText from 'flarum/common/utils/extractText';
 import TextEditor from 'flarum/common/components/TextEditor';
 
-import { saveGiveaway, listCategories, showGiveaway } from '../../common/api';
+import { saveGiveaway, listCategories, showGiveaway, contestChoices } from '../../common/api';
 import { hasMediaLibrary, pickImage } from '../utils/mediaLibrary';
 import SponsorSelect from '../sponsors/SponsorSelect';
-import type { Giveaway, GiveawayCategory } from '../../common/api';
+import type { ContestChoice, Giveaway, GiveawayCategory } from '../../common/api';
 
 export interface GiveawayFormAttrs extends IInternalModalAttrs {
   giveaway?: Giveaway;
@@ -51,6 +52,11 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
   minAgeDays!: Stream<number>;
   categoryId!: Stream<number>;
   sponsorId!: Stream<number | null>;
+  /** A Rosette contest's prize (only while Rosette lets this member attach prizes). */
+  contestId!: Stream<number | null>;
+  contestMode!: Stream<'prize' | 'raffle'>;
+  contestPlaces!: Stream<string>;
+  contests: ContestChoice[] | null = null;
   claimInstructions!: Stream<string>;
   claimLines!: Stream<string>;
   categories: GiveawayCategory[] = [];
@@ -76,6 +82,15 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
     }
     this.categoryId = Stream(g?.category?.id || 0);
     this.sponsorId = Stream(g?.sponsor ? Number(g.sponsor.id) : null);
+    this.contestId = Stream(g?.contestLink?.id ?? null);
+    this.contestMode = Stream(g?.contestLink?.mode ?? 'prize');
+    this.contestPlaces = Stream(g?.contestLink?.places ?? '1');
+    if (this.offersContests()) {
+      contestChoices()
+        .then((list) => (this.contests = list))
+        .catch(() => (this.contests = []))
+        .finally(() => m.redraw());
+    }
     this.claimInstructions = Stream(g?.claimInstructions || '');
     this.claimLines = Stream(g?.claimLines || '');
     this.titleInput = Stream(g?.title || '');
@@ -92,6 +107,71 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
     this.postBonus = Stream(g?.postBonus || 0);
     this.minPosts = Stream(g?.minPosts || 0);
     this.minAgeDays = Stream(g?.minAgeDays || 0);
+  }
+
+  /** Rosette tells the forum whether this member may attach prizes; without Rosette it says nothing. */
+  offersContests(): boolean {
+    return !!app.forum.attribute<boolean>('rosetteCanAttachPrizes') && !this.attrs.fromComposer && !this.attrs.giveaway?.calendar;
+  }
+
+  /** Make the giveaway a contest's prize: pay some places, or a raffle among the entrants. */
+  contestFields(): Mithril.Children {
+    const list = this.contests;
+    if (!this.offersContests() || !list || (!list.length && !this.contestId())) return null;
+    const t = (k: string, params = {}) => app.translator.trans('ernestdefoe-giveaways.forum.contests.' + k, params);
+    const id = this.contestId();
+    const known = list.some((c) => c.id === id);
+
+    return (
+      <div className="Form-group GiveawayFormModal-contest">
+        <label>{t('label')}</label>
+        <select
+          className="FormControl"
+          value={id ? `c${id}` : ''}
+          onchange={(e: Event) => {
+            const v = (e.target as HTMLSelectElement).value;
+            this.contestId(v ? parseInt(v.slice(1), 10) : null);
+          }}
+        >
+          <option value="">{t('none')}</option>
+          {id && !known && <option value={`c${id}`}>{t('current')}</option>}
+          {list.map((c) => (
+            <option value={`c${c.id}`}>{c.title}</option>
+          ))}
+        </select>
+        {id && (
+          <div className="GiveawayFormModal-contestMode">
+            {(['prize', 'raffle'] as const).map((mode) => (
+              <label className="checkbox">
+                <input type="radio" name="contestMode" checked={this.contestMode() === mode} onchange={() => this.contestMode(mode)} />
+                {t(`mode_${mode}`)}
+              </label>
+            ))}
+            {this.contestMode() === 'prize' && (
+              <input
+                className="FormControl GiveawayFormModal-contestPlaces"
+                value={this.contestPlaces()}
+                placeholder="1-3"
+                aria-label={extractText(t('places_label'))}
+                oninput={(e: Event) => this.contestPlaces((e.target as HTMLInputElement).value)}
+              />
+            )}
+          </div>
+        )}
+        <p className="helpText">{t(id ? (this.contestMode() === 'prize' ? 'help_prize' : 'help_raffle') : 'help')}</p>
+      </div>
+    );
+  }
+
+  /** Sent only when the contest part changed, so editing other fields never touches the link. */
+  contestInput(): Record<string, unknown> {
+    if (!this.offersContests()) return {};
+    const was = this.attrs.giveaway?.contestLink;
+    const changed =
+      (was?.id ?? null) !== this.contestId() ||
+      (this.contestId() && ((was?.mode ?? 'prize') !== this.contestMode() || (was?.places ?? '1') !== this.contestPlaces()));
+
+    return changed ? { contestId: this.contestId(), contestMode: this.contestMode(), contestPlaces: this.contestPlaces() } : {};
   }
 
   manages(): boolean {
@@ -118,6 +198,7 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
           {this.skillFields()}
           {this.coverAndCategory()}
           {this.manages() && <SponsorSelect value={this.sponsorId()} onchange={(id: number | null) => this.sponsorId(id)} />}
+          {this.contestFields()}
           {this.timesAndNumbers()}
           {this.claimFields()}
           {this.actions()}
@@ -403,6 +484,7 @@ export default class GiveawayFormModal extends FormModal<GiveawayFormAttrs> {
       minAgeDays: this.minAgeDays(),
       categoryId: this.categoryId() || null,
       ...(this.manages() ? { sponsorId: this.sponsorId() } : {}),
+      ...this.contestInput(),
       claimInstructions: this.claimInstructions(),
       claimLines: this.claimLines(),
       // New from the composer, or "Save as draft": only its maker sees it.

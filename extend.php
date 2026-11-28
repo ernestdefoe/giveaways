@@ -7,6 +7,7 @@
  */
 
 use ErnestDefoe\Giveaways\Advent;
+use ErnestDefoe\Giveaways\Contests;
 use ErnestDefoe\Giveaways\Api;
 use ErnestDefoe\Giveaways\Api\Resource;
 use ErnestDefoe\Giveaways\Console\DrawDueCommand;
@@ -101,6 +102,11 @@ return [
         // A door can feature a Secret Santa exchange.
         ->whenExtensionEnabled('ernestdefoe-secret-santa', fn () => [
             (new Extend\ServiceProvider())->register(Advent\SecretSantaProvider::class),
+        ])
+        // A giveaway can be a Rosette contest's prize, paid when its results are final.
+        ->whenExtensionEnabled('ernestdefoe-rosette', fn () => [
+            (new Extend\ServiceProvider())->register(Contests\RosetteProvider::class),
+            (new Extend\Event())->listen('ErnestDefoe\\Rosette\\Event\\ContestFinalized', Contests\QueueContestPrizes::class),
         ]),
 
     (new Extend\Notification())

@@ -1263,3 +1263,32 @@ html:not(#x-hi) .SponsorPage-campaign > a {
   color: var(--text-color);
 }
 .ConsentList-text { margin: 0 0 4px; overflow-wrap: anywhere; }
+
+// ---- Contest prizes (Rosette) -----------------------------------------
+
+.GiveawayPage-contest {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: var(--border-radius, 4px);
+  background: var(--control-bg);
+  color: var(--control-color);
+  > .icon { margin-top: 3px; color: var(--primary-color, #4d698e); }
+  > div { min-width: 0; }
+  p { margin: 0; overflow-wrap: anywhere; }
+  .helpText { margin-top: 4px; }
+}
+html:not(#x-hi) .GiveawayPage-contest a {
+  color: var(--primary-color, #4d698e);
+  font-weight: 600;
+}
+.GiveawayFormModal-contestMode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  label { font-weight: normal; }
+}
+.GiveawayFormModal-contestPlaces { max-width: 160px; }

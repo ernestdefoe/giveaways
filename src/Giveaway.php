@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property int|null $contest_id Rosette contest this giveaway is a prize of
+ * @property string|null $contest_mode prize|raffle
+ * @property string|null $contest_places "1,2,3" (prize mode)
  * @property int $id
  * @property int|null $user_id
  * @property string $title
@@ -59,6 +62,7 @@ class Giveaway extends AbstractModel
         'winner_count' => 'integer',
         'calendar_id' => 'integer',
         'sponsor_id' => 'integer',
+        'contest_id' => 'integer',
     ];
 
     /** @return BelongsTo<Calendar, $this> */

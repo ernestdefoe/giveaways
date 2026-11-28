@@ -90,6 +90,10 @@ export interface Giveaway {
   myConsent: boolean;
   /** The opt-in box's sentence, as the server stores it (one giveaway only). */
   sponsorConsentText?: string | null;
+  /** A Rosette contest's prize: how it is won; the contest's id, title and slug only if the viewer can see it. */
+  contest?: GiveawayContest | null;
+  /** Managers: what the form edits. */
+  contestLink?: { id: number; mode: 'prize' | 'raffle'; places: string | null } | null;
   category: { id: number; name: string; slug: string; color: string; icon: string | null } | null;
   winners?: GiveawayWinner[];
   drawSeed?: string | null;
@@ -167,6 +171,25 @@ export function saveGiveaway(attributes: Record<string, unknown>, id?: number): 
 
 function catBase(): string {
   return app.forum.attribute('apiUrl') + '/giveaway-categories';
+}
+
+export interface GiveawayContest {
+  id: number | null;
+  title: string | null;
+  slug: string | null;
+  mode: 'prize' | 'raffle';
+  places: number[];
+}
+
+export interface ContestChoice {
+  id: number;
+  title: string;
+  kind: string;
+}
+
+/** Contests the viewer may make a giveaway a prize of (empty without Rosette). */
+export function contestChoices(): Promise<ContestChoice[]> {
+  return app.request<{ meta: { contests: ContestChoice[] } }>({ method: 'GET', url: base() + '/contest-choices' }).then((r) => r.meta.contests);
 }
 
 export function listCategories(): Promise<{ data: GiveawayCategory[] }> {

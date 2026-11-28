@@ -377,7 +377,7 @@ export default class GiveawayPage extends Page {
           </Link>
         ) : null}
 
-        {active && !g.calendar && this.entryButton(g, p, entered)}
+        {g.contest ? this.contestBox(g, active) : active && !g.calendar && this.entryButton(g, p, entered)}
 
         {active && entered && g.postBonus > 0 && this.earnMore(g)}
 
@@ -394,6 +394,24 @@ export default class GiveawayPage extends Page {
             <Icon name="far fa-comments" /> {app.translator.trans('ernestdefoe-giveaways.forum.view_discussion')}
           </Link>
         )}
+      </div>
+    );
+  }
+
+  /** A contest's prize: who wins it, and when. The contest is named only if the viewer can see it. */
+  contestBox(g: Giveaway, active: boolean): Mithril.Children {
+    const c = g.contest!;
+    const t = (k: string, params = {}) => app.translator.trans('ernestdefoe-giveaways.forum.contests.' + k, params);
+    const contest = c.title && c.slug ? <Link href={app.route('discussion', { id: c.slug })}>{c.title}</Link> : t('a_contest');
+    const places = placeList(c.places);
+
+    return (
+      <div className="GiveawayPage-contest">
+        <Icon name={c.mode === 'raffle' ? 'fas fa-ticket-alt' : 'fas fa-medal'} />
+        <div>
+          <p>{c.mode === 'raffle' ? t('page_raffle', { contest }) : t('page_prize', { contest, places, count: c.places.length })}</p>
+          {active && <p className="helpText">{t('page_when')}</p>}
+        </div>
       </div>
     );
   }
@@ -584,4 +602,16 @@ export default class GiveawayPage extends Page {
       </div>
     );
   }
+}
+
+/** [1, 2, 3, 5] → "1–3, 5". */
+function placeList(places: number[]): string {
+  const runs: string[] = [];
+  for (let i = 0; i < places.length; i++) {
+    let j = i;
+    while (j + 1 < places.length && places[j + 1] === places[j] + 1) j++;
+    runs.push(j > i ? `${places[i]}–${places[j]}` : String(places[i]));
+    i = j;
+  }
+  return runs.join(', ');
 }
