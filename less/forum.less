@@ -1295,7 +1295,8 @@ html:not(#x-hi) .GiveawayPage-contest a {
 
 // Giveaways' dropdowns use core's Select (line-height 1, its own caret), so a
 // phone's 16px font fits the 36px control; full width in our forms.
-.GwSelect {
+.Select.GwSelect {
   display: block;
-  select { width: 100%; }
+  width: 100%;
+  select.FormControl { width: 100%; max-width: 100%; }
 }
