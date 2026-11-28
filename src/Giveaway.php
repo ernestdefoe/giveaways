@@ -123,7 +123,9 @@ class Giveaway extends AbstractModel
      */
     public function canBeDrawnBy(User $actor): bool
     {
+        // A contest's prize is paid when the contest's results are final, never by hand.
         return $this->status === 'active'
+            && ! $this->contest_id
             && $this->canBeManagedBy($actor)
             && ($actor->hasPermission('giveaways.manage') || $this->hasEnded());
     }

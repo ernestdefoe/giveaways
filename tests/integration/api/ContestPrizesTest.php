@@ -149,6 +149,7 @@ class ContestPrizesTest extends TestCase
         [$status] = $this->call('POST', "/api/giveaways/$id/enter", 3);
         $this->assertSame(422, $status);
         $this->assertSame(422, $this->call('POST', "/api/giveaways/$id/draw", 2)[0]);
+        $this->assertFalse($this->call('GET', "/api/giveaways/$id", 2)[1]['data']['canDraw'], 'no Draw now button');
         $this->database()->table('giveaways')->where('id', $id)->update(['ends_at' => Carbon::now()->subDay()]);
         $this->app()->getContainer()->make(DrawDueCommand::class)->run(new ArrayInput([]), new BufferedOutput());
         $this->assertSame('active', $this->database()->table('giveaways')->where('id', $id)->value('status'));

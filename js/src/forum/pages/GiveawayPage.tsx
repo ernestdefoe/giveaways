@@ -151,7 +151,7 @@ export default class GiveawayPage extends Page {
             {this.winnerBanner(g)}
             {this.descriptionBlock(g)}
             {this.rulesBlock(g)}
-            {this.requirementsBlock(g)}
+            {!g.contest && this.requirementsBlock(g)}
             {this.winnersBlock(g)}
             {this.fairnessBlock(g)}
           </div>
@@ -362,10 +362,13 @@ export default class GiveawayPage extends Page {
 
     return (
       <div className="GiveawayPage-actionBox">
-        <div className="GiveawayPage-stat">
-          <strong>{g.entrantCount}</strong>
-          <span>{app.translator.trans('ernestdefoe-giveaways.forum.entrants', { count: g.entrantCount })}</span>
-        </div>
+        {/* A contest's prize has no entrants of its own until it is paid. */}
+        {(!g.contest || g.status !== 'active') && (
+          <div className="GiveawayPage-stat">
+            <strong>{g.entrantCount}</strong>
+            <span>{app.translator.trans('ernestdefoe-giveaways.forum.entrants', { count: g.entrantCount })}</span>
+          </div>
+        )}
 
         {this.timing(g, p, active)}
 
