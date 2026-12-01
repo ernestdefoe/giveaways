@@ -38,16 +38,17 @@ class AdventFestoonTest extends TestCase
 
     /**
      * PHP finds a class whatever the case of its name once it is loaded, but
-     * Composer's autoloader only by the exact case: written as ErnestDefoe\Festoon
-     * (Festoon's namespace is Ernestdefoe\Festoon), the adapter worked wherever
-     * Festoon had loaded the class first, and fatally failed everywhere else.
+     * Composer's autoloader only by the exact case. Festoon's namespace was
+     * Ernestdefoe\Festoon until 1.5.1 and is ErnestDefoe\Festoon now: the adapter
+     * must name the class exactly as Festoon declares it, or it works only
+     * wherever Festoon had loaded the class first.
      */
     #[Test]
     public function the_adapters_name_the_optional_classes_exactly()
     {
         $named = fn (string $class) => (string) (new \ReflectionClass($class))->getConstructor()?->getParameters()[0]->getType();
 
-        $this->assertSame((new \ReflectionClass(\Ernestdefoe\Festoon\Config::class))->getName(), $named(FestoonZone::class));
+        $this->assertSame((new \ReflectionClass(\ErnestDefoe\Festoon\Config::class))->getName(), $named(FestoonZone::class));
 
         $source = (string) file_get_contents(__DIR__.'/../../../src/Advent/SecretSantaExchanges.php');
         $this->assertStringContainsString('use '.(new \ReflectionClass(\ErnestDefoe\SecretSanta\Exchange::class))->getName().';', $source);

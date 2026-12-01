@@ -26,6 +26,9 @@
         "php": "^8.3",
         "flarum/core": "^2.0"
     },
+    "conflict": {
+        "ernestdefoe/festoon": "<1.5.1"
+    },
     "suggest": {
         "ernestdefoe/festoon": "Advent calendars open their doors at Festoon's midnight.",
         "ernestdefoe/secret-santa": "An advent door can feature a Secret Santa exchange.",
