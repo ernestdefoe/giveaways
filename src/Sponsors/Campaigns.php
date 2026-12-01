@@ -10,7 +10,7 @@ use Flarum\User\User;
 
 /**
  * A sponsor's campaigns: standalone giveaways and advent calendars that name
- * it. (A calendar's own draws aren't campaigns: the calendar is.)
+ * it. (A calendar's own draws aren't campaigns: the calendar is.).
  */
 class Campaigns
 {

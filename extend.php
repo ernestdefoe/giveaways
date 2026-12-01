@@ -7,24 +7,24 @@
  */
 
 use ErnestDefoe\Giveaways\Advent;
-use ErnestDefoe\Giveaways\Contests;
 use ErnestDefoe\Giveaways\Api;
 use ErnestDefoe\Giveaways\Api\Resource;
 use ErnestDefoe\Giveaways\Console\DrawDueCommand;
-use ErnestDefoe\Giveaways\Gdpr\SponsorConsents;
-use ErnestDefoe\Giveaways\Http;
-use ErnestDefoe\Giveaways\Sponsors;
 use ErnestDefoe\Giveaways\Console\RemindCommand;
+use ErnestDefoe\Giveaways\Contests;
+use ErnestDefoe\Giveaways\Gdpr\SponsorConsents;
 use ErnestDefoe\Giveaways\Giveaway;
+use ErnestDefoe\Giveaways\Http;
 use ErnestDefoe\Giveaways\Listener\AwardPostBonus;
 use ErnestDefoe\Giveaways\Listener\PublishFromPost;
 use ErnestDefoe\Giveaways\Notification\DoorOpenBlueprint;
 use ErnestDefoe\Giveaways\Notification\GiveawayClaimedBlueprint;
 use ErnestDefoe\Giveaways\Notification\GiveawayWonBlueprint;
 use ErnestDefoe\Giveaways\ScopeGiveawayVisibility;
+use ErnestDefoe\Giveaways\Sponsors;
+use Flarum\Api\Resource\ForumResource;
 use Flarum\Extend;
 use Flarum\Gdpr\Extend\UserData;
-use Flarum\Api\Resource\ForumResource;
 use Flarum\Post\Event\Posted;
 use Flarum\Post\Event\Revised;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;

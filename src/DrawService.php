@@ -82,6 +82,7 @@ class DrawService
         if (! $lock->get()) {
             return false;
         }
+
         try {
             $winners = array_filter($placed, fn (int $place) => in_array($place, $places, true));
             uksort($winners, fn (int $a, int $b) => [$winners[$a], $a] <=> [$winners[$b], $b]);

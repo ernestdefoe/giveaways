@@ -213,7 +213,7 @@ class DraftsParticipantsTest extends TestCase
         $this->assertArrayNotHasKey('description', $old['data'], 'The source is only for editors');
 
         [$status, $body] = $this->call('PATCH', '/api/giveaways/5', 3, [
-            'description' => "See https://example.com <script>alert(1)</script> <img src=x onerror=alert(1)>",
+            'description' => 'See https://example.com <script>alert(1)</script> <img src=x onerror=alert(1)>',
         ]);
         $this->assertSame(200, $status, json_encode($body));
 
