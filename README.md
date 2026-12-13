@@ -47,9 +47,11 @@ Run **provably-fair giveaways** on your [Flarum](https://flarum.org) community. 
 
 ```sh
 composer require ernestdefoe/giveaways
+php flarum extension:enable ernestdefoe-giveaways
+php flarum cache:clear
 ```
 
-Then enable **Giveaways** in your admin panel and review the permissions grid.
+Enabling runs the extension's migrations. You can also enable **Giveaways** in the admin panel instead of the second command. Then review the permissions grid.
 
 > **Scheduled draws require Flarum's scheduler to be running.** Add this to your server's crontab:
 > ```
@@ -75,6 +77,37 @@ When a giveaway is drawn:
 
 Because the seed and entrant hash are published on the giveaway page, anyone can re-run the algorithm and confirm the winners were not manipulated.
 
+## Advent calendars
+
+Members with *Manage all giveaways* get a **New advent calendar** button on the giveaways page. A calendar has 1 to 31 doors, a first-door date and a timezone (the forum's by default, or [Festoon](https://github.com/ernestdefoe/festoon)'s while it is enabled). Doors open at midnight in that timezone, on the calendar's page at `/advent/{slug}`.
+
+- **Behind each door:** *A surprise* (something only the members who open it see, like a code, a link or a message), *A prize draw* (opening the door on its day enters that day's draw, drawn at midnight) or *A Secret Santa exchange* (with ernestdefoe/secret-santa enabled). A door left empty still counts.
+- **Grand prize:** every door a member opens is one ticket. The grand prize is drawn, with the same provably-fair draw, when the last door's day ends.
+- **Jokers:** each member can open a missed door late with a joker. Set how many per calendar (0 to 3, default 1) with **Jokers per advent calendar** in the admin page. A door opened with a joker counts as a grand-prize ticket, but its own draw has already run.
+- **Reminders:** members can press **Remind me** to be notified when each door opens.
+- **Today's door** widget for FoF's widget layout editor.
+- Calendars can be saved as drafts, can require a minimum post count or account age, and can have a sponsor. Once the first door has opened, the dates and timezone are fixed and a door that has opened can't change its kind, prize or number of winners.
+
+Running Giveaways' advent calendar and Wintertide together shows two calendars. Switch one off: in Wintertide's settings turn off **Advent calendar**, or don't publish a December calendar with **New advent calendar** here.
+
+## Sponsors
+
+Members with *Manage all giveaways* manage sponsors from the **Sponsors** button on the giveaways page: a name, logo, website, a required privacy policy address and a short description. A giveaway or advent calendar with a sponsor shows "Presented by" with the sponsor's name, and each sponsor has a page listing the giveaways and calendars they present.
+
+- **Opt-in sharing:** members can tick an optional box to share their email address and username with the sponsor. It doesn't affect their entry, and they can stop sharing at any time in their settings (**Sponsors you share your email address with**).
+- **Exports:** **Download as CSV** lists only members who ticked the box and have a confirmed email address. It needs the *Export sponsor opt-ins* permission, which only admins have unless an admin grants it. Every download is logged, and exports are rate-limited.
+- **Retention:** agreements are erased automatically after **Keep sponsor agreements for (days)** (0 to 365, default 90; 0 erases them when the giveaway or calendar ends), by a daily scheduled command. With flarum/gdpr, a member's sponsor agreements are part of their data export and are erased with them.
+- **Report link:** a secret link to the sponsor's totals (views, clicks, entrants, new members, opt-ins), with no names or email addresses and counts from 1 to 4 shown as "fewer than 5". Links to the sponsor's website go through the forum, so clicks are counted.
+
+## Rosette contest prizes
+
+With [Rosette](https://github.com/ernestdefoe/rosette) enabled, a giveaway can be a **Contest prize** of a Rosette contest. Linking one needs permission to edit the contest and Rosette's **Attach prizes to contests** permission. Choose:
+
+- **Pay the winners of these places:** places like `1` or `1-3` (up to 50). Members tied for a place all win.
+- **A raffle among everyone who entered:** drawn among everyone on a live entry in the contest (team mates too).
+
+Either way the prize is paid when the contest's results are final, and members don't enter on the giveaway itself. An advent calendar's draws can't be contest prizes, and a giveaway that has been drawn can't change its contest.
+
 ## Permissions
 
 | Permission | Default | Description |
@@ -82,7 +115,8 @@ Because the seed and entrant hash are published on the giveaway page, anyone can
 | `giveaways.enter` | Members | Enter giveaways |
 | `giveaways.create` | Admins | Create and manage **own** giveaways |
 | `giveaways.viewParticipants` | Moderators | See who entered a giveaway, and when (a host always sees their own) |
-| `giveaways.manage` | Admins | Manage **all** giveaways |
+| `giveaways.manage` | Admins | Manage **all** giveaways, advent calendars and sponsors |
+| `giveaways.exportSponsorOptIns` | Admins | Export sponsor opt-ins (members' email addresses) |
 
 ## Settings
 
