@@ -12,7 +12,9 @@
 // The focus ring every interactive kit piece shows for keyboard users.
 .focus-ring() {
   &:focus-visible {
-    outline: 2px solid var(--primary-color);
+    outline-width: 2px;
+    outline-style: solid;
+    outline-color: var(--primary-color);
     outline-offset: 2px;
   }
 }

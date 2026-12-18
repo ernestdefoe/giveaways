@@ -102,6 +102,17 @@ check() {
     fi
   done < <(files)
 
+  # 1b. No var() inside a border/outline shorthand: when the property is defined but empty (a theme's dark-mode
+  # rule pointing at a variable that isn't set), the whole shorthand is invalid at computed time and the width
+  # falls back to "medium" (3px): the composer chip grew 4px and sat 2px off in dark mode (kit 1.0.2).
+  while IFS= read -r f; do
+    case "$f" in *.less) ;; *) continue ;; esac
+    if grep -nE '^[[:space:]]*(border|border-(top|right|bottom|left)|outline)[[:space:]]*:[^;]*var\(' "$f" >/dev/null; then
+      echo "kit: $f puts a var() in a border/outline shorthand: write width, style and colour as longhands"
+      bad=1
+    fi
+  done < <(files)
+
   # 2. Unchanged since the last sync or lock.
   [ -f kit.lock ] || { echo "kit: no kit.lock"; exit 1; }
   while read -r want f; do
