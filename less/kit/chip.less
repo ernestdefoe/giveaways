@@ -1,0 +1,54 @@
+// Composer header chip, styled like FoF Polls' "Add poll". Core gives every .ComposerBody-header > li
+// margin-right: -4px, which leaves neighbours touching; the chip sets 15px on both sides of itself.
+.chip(@p) {
+  // Baseline, like every core and FoF header item: vertical-align: middle sat the chip 3px below FoF Polls'
+  // pill (measured 732.4 vs 729.4 centre in a reply header; Ernest saw it in Brainstorm 1.3.3).
+  .ComposerBody-header > .@{p}-ComposerChip-item {
+    margin-inline-end: 15px;
+    vertical-align: baseline;
+  }
+
+  // The item before the chip, whoever drew it (the reply's discussion title, another extension's
+  // chip), gets the same 15px. Measured: an item with core's -4px left the chip 4px from it.
+  .ComposerBody-header > li:has(+ .@{p}-ComposerChip-item) {
+    margin-inline-end: 15px;
+  }
+
+  .@{p}-ComposerChip {
+    .focus-ring();
+  }
+
+  // FoF Polls' own label box: inline-block at vertical-align: bottom puts it on the same centre line (±0px).
+  html:not(#x-hi) .@{p}-ComposerChip-label {
+    display: inline-block;
+    vertical-align: bottom;
+    padding: 0.1em 0.5em;
+    border: 1px solid var(--primary-color);
+    border-radius: var(--border-radius);
+    background: var(--body-bg);
+    color: var(--control-color);
+    font-size: 85%;
+    font-weight: 600;
+    text-transform: none;
+    white-space: nowrap;
+
+    .@{p}-ComposerChip-icon {
+      margin-inline-end: 5px;
+    }
+
+    &.is-empty {
+      background: transparent;
+      border-style: dotted;
+      border-color: var(--muted-color);
+      color: var(--muted-color);
+    }
+  }
+
+  // Hover and keyboard focus: the dotted "add" look firms up, as FoF Polls' pill does (Brainstorm 1.3.3).
+  html:not(#x-hi) .@{p}-ComposerChip:hover .@{p}-ComposerChip-label.is-empty,
+  html:not(#x-hi) .@{p}-ComposerChip:focus-visible .@{p}-ComposerChip-label.is-empty {
+    border-style: solid;
+    border-color: var(--primary-color);
+    color: var(--control-color);
+  }
+}

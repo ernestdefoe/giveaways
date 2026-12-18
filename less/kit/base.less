@@ -1,0 +1,31 @@
+// UI kit, shared helpers. Every kit file holds ONLY mixins, so importing one prints nothing; an
+// extension imports the files inside its own namespace (#edkit-Prefix) and calls the pieces it uses.
+// Colours: Flarum 2's CSS properties only. Breakpoint: core's @phone. No dollar sign anywhere (bin/kit check).
+
+// Rules for phones, at core's own breakpoint (never a hand-written max-width: 767px).
+.phone(@rules) {
+  @media @phone {
+    @rules();
+  }
+}
+
+// The focus ring every interactive kit piece shows for keyboard users.
+.focus-ring() {
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+// A row that scrolls sideways on a phone instead of wrapping into a tall block.
+.scroll-x() {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+
+  > * {
+    flex: none;
+  }
+}

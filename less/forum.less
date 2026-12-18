@@ -1,3 +1,13 @@
+// The UI kit (see the template README, "UI kit"): the composer "Add giveaway" chip.
+#edkit-Giveaways {
+  @import "kit/base";
+  @import "kit/chip";
+}
+
+& {
+  #edkit-Giveaways > .chip(Giveaways);
+}
+
 @gv-accent: #69c6b9;
 @gv-ink: #1A2744;
 
@@ -715,15 +725,6 @@
   // The editor's own Post button has nothing to post here.
   .item-submit, .item-preview { display: none; }
 }
-// Composer header items carry -4px margins; space it like Flarum Tags' button.
-.ComposerBody-giveaway {
-  margin-right: 15px;
-  line-height: inherit;
-  @media @tablet-up {
-    &--reply { margin-left: 15px; }
-  }
-}
-
 // ── Advent calendars ─────────────────────────────────────────────────────────
 // Doors take the forum's primary colour mixed with berry, pine and gold, so a
 // theme (or Festoon) recolours them. The number sits on a light plaque, which
