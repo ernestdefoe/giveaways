@@ -31,8 +31,8 @@ const PATHS = {
 };
 
 // The header order. A discussion's chips come before the title field; in a reply the discussion's
-// title must stay FIRST, because phones lift the first header item into the top bar (FoF Polls uses
-// the same two numbers).
+// title must stay FIRST, because phones lift the first header item into the top bar. (fof/polls 3.1.0
+// does NOT do this: it uses 1 in both composers, which guardReplyOrder() below corrects.)
 const PRIORITY = { discussion: 1, reply: -10, edit: -10 };
 
 /**
@@ -40,7 +40,31 @@ const PRIORITY = { discussion: 1, reply: -10, edit: -10 };
  * -4px header margin would otherwise eat (rules.md UI 1). Extends the lazy composers by module name,
  * never by prototype. Call it from the forum initializer.
  */
+/**
+ * fof/polls 3.1.0 adds "Add Poll" at priority 1 in the reply composer too, before core's title (0), so on a phone
+ * the top bar shows "Add Poll" instead of the discussion. On any forum with one of our chip extensions this puts
+ * the poll item just below the title. Once per page however many extensions call addComposerChip (each bundles
+ * its own kit copy, so the flag is on window), only in a reply, and only when both items exist and the poll item
+ * comes first. Registered after every initializer has run (a microtask after the synchronous boot), so FoF's own
+ * extend has already added its item when this one reads the list. Was Casefile's 'reply-order' initializer.
+ */
+function guardReplyOrder(): void {
+  const w = window as any;
+  if (w.edkitReplyOrderGuard) return;
+  w.edkitReplyOrderGuard = true;
+
+  Promise.resolve().then(() => {
+    extend(PATHS.reply, 'headerItems', function (items: ItemList<Mithril.Children>) {
+      if (items.has('polls') && items.has('title') && items.getPriority('polls') >= items.getPriority('title')) {
+        items.setPriority('polls', items.getPriority('title') - 1);
+      }
+    });
+  });
+}
+
 export default function addComposerChip(options: ComposerChipOptions): void {
+  guardReplyOrder();
+
   const composers = options.composers || (['discussion', 'reply'] as ('discussion' | 'reply' | 'edit')[]);
 
   composers.forEach((which) => {

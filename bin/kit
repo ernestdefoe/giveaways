@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # UI kit tool. See README, "UI kit".
 #
-#   bin/kit sync <template>    bring the kit pieces this extension USES (what its own TS and LESS import, plus
+#   bin/kit sync <template>    (a COMMITTED template checkout; its sha goes into kit.lock) bring the kit pieces this extension USES (what its own TS and LESS import, plus
 #                              the pieces those need) from a checkout of ernestdefoe/flarum-extension-template;
 #                              unused pieces are removed. To add a piece: import it, then sync.
 #   bin/kit prune              the same against this extension's own copy: run once after generating a repo
@@ -31,9 +31,10 @@ hash() {
 }
 
 write_lock() {
-  local version=$1 f
+  local version=$1 from=${2:-} f
   {
     echo "version $version"
+    [ -n "$from" ] && echo "from $from"
     while IFS= read -r f; do echo "$(hash "$f") $f"; done < <(files)
   } > kit.lock
 }
@@ -117,6 +118,7 @@ check() {
   [ -f kit.lock ] || { echo "kit: no kit.lock"; exit 1; }
   while read -r want f; do
     [ "$want" = version ] && continue
+    [ "$want" = from ] && continue
     if [ ! -f "$f" ]; then echo "kit: $f is in kit.lock but missing"; bad=1; continue; fi
     got=$(hash "$f")
     if [ "$got" != "$want" ]; then echo "kit: $f was edited by hand (fix it in the template, then bin/kit sync)"; bad=1; fi
@@ -167,6 +169,39 @@ check() {
     done
   fi
 
+  # 5b. addComposerChip only works (the chip AND the FoF Polls reply-order guard) when it runs in the forum's MAIN
+  # bundle: called only from a lazy chunk, it does nothing until that chunk happens to load (UI Kit Gallery 0.2.1).
+  # A warning, not a failure: an extension may mean it (the gallery adds its demo chip only on /ui-kit).
+  if ! is_template && [ -f js/src/forum/kit/composerChip.tsx ]; then
+    local entry reach queue next dep base root
+    root=$(pwd -P)
+    # Plain tests, not `ls a b | head`: under set -e + pipefail a missing name ends the whole script, silently.
+    entry=""
+    for f in js/src/forum/index.ts js/src/forum/index.tsx; do [ -z "$entry" ] && [ -f "$f" ] && entry=$f; done
+    [ -n "$entry" ] || entry=js/src/forum/index.ts
+    reach=" "
+    queue="$entry"
+    while [ -n "$queue" ]; do
+      next=""
+      for f in $queue; do
+        case "$reach" in *" $f "*) continue ;; esac
+        reach="$reach$f "
+        base=$(dirname "$f")
+        # Static imports only (from '…'); import('…') makes a lazy chunk and is not followed.
+        while IFS= read -r dep; do
+          for ext in .ts .tsx /index.ts /index.tsx; do
+            [ -f "$base/$dep$ext" ] && next="$next $(cd "$(dirname "$base/$dep$ext")" && pwd -P | sed "s#^$root/##")/$(basename "$base/$dep$ext")" && break
+          done
+        done < <(grep -hoE "from '\.{1,2}/[^']+'" "$f" | sed -E "s/^from '(.*)'$/\1/")
+      done
+      queue=$next
+    done
+    case "$reach" in
+      *" js/src/forum/kit/composerChip.tsx "*) ;;
+      *) echo "kit: warning: addComposerChip is not reached from the forum's main bundle ($entry), only from a lazy chunk: the chip and the FoF Polls reply-order guard stay off until that chunk loads" ;;
+    esac
+  fi
+
   # 6. The prefix, and the LESS namespace that passes it.
   prefix=$(sed -n "s/^export default '\(.*\)';/\1/p" "$OWNED")
   if [ -z "$prefix" ]; then echo "kit: $OWNED has no export default '<Prefix>';"; bad=1; fi
@@ -179,13 +214,15 @@ check() {
     done < <(grep -l 'kit/' less/*.less 2>/dev/null || true)
   fi
 
-  [ "$bad" = 0 ] && echo "kit: ok ($(head -1 kit.lock), $(files | wc -l | tr -d ' ') files, prefix $prefix)"
+  local from
+  from=$(sed -n 's/^from //p' kit.lock)
+  [ "$bad" = 0 ] && echo "kit: ok ($(head -1 kit.lock)${from:+, from template $from}, $(files | wc -l | tr -d ' ') files, prefix $prefix)"
   return "$bad"
 }
 
 # Copy exactly the needed pieces from $1 into this repo's kit folders, then lock at $2.
 install_from() {
-  local src=$1 version=$2 dir f stage
+  local src=$1 version=$2 from=${3:-} dir f stage
   stage=$(mktemp -d)
   needed "$src" > "$stage/list"
   while IFS= read -r f; do
@@ -208,25 +245,40 @@ install_from() {
     [ -d "$dir" ] && [ -z "$(ls -A "$dir")" ] && rmdir "$dir"
   done
   rm -r -- "${stage:?}"
-  write_lock "$version"
+  write_lock "$version" "$from"
 }
 
 sync() {
   local src=${1:-} version
   [ -n "$src" ] && [ -f "$src/kit.lock" ] || { echo "usage: bin/kit sync <path to a flarum-extension-template checkout>"; exit 1; }
   version=$(head -1 "$src/kit.lock" | cut -d' ' -f2)
+  # Only a committed kit goes out: a template checkout someone is editing would hand out unreleased files (it did,
+  # 2026-12-18: an uncommitted 1.0.5 reached Shutter). The commit is recorded in kit.lock ("from <sha>").
+  local sha dirty
+  sha=$(git -C "$src" rev-parse --short=12 HEAD 2>/dev/null) || { echo "kit: $src is not a git checkout: sync only from a committed template"; exit 1; }
+  # The template's own repository, not some repository the folder happens to sit inside.
+  if [ "$(cd "$(git -C "$src" rev-parse --show-toplevel)" && pwd -P)" != "$(cd "$src" && pwd -P)" ]; then
+    echo "kit: $src is inside another git repository, not a template checkout of its own"
+    exit 1
+  fi
+  dirty=$(git -C "$src" status --porcelain -- "${DIRS[@]}" bin/kit kit.lock 2>/dev/null)
+  if [ -n "$dirty" ]; then
+    echo "kit: $src has uncommitted kit changes; refusing to sync them:"
+    printf '%s\n' "$dirty" | sed 's/^/  /'
+    exit 1
+  fi
   if [ ! -f "$OWNED" ]; then
     mkdir -p "$(dirname "$OWNED")"
     echo "kit: created $OWNED with a placeholder prefix: set it to this extension's PascalCase name"
     printf "export default 'ChangeMe';\n" > "$OWNED"
   fi
-  install_from "$src" "$version"
+  install_from "$src" "$version" "$sha"
   # The tool itself comes along: a newer kit may need a newer bin/kit. It takes effect from the next run.
   if ! cmp -s "$src/bin/kit" bin/kit; then
     cp "$src/bin/kit" bin/kit.new && chmod +x bin/kit.new && mv bin/kit.new bin/kit
     echo "kit: bin/kit updated from the template"
   fi
-  echo "kit: synced $version ($(files | wc -l | tr -d ' ') files)"
+  echo "kit: synced $version from template $sha ($(files | wc -l | tr -d ' ') files)"
   check
 }
 
@@ -234,11 +286,13 @@ prune() {
   local version snapshot dir
   is_template && { echo "kit: the template keeps every piece"; exit 1; }
   version=$(head -1 kit.lock | cut -d' ' -f2)
+  local from
+  from=$(sed -n 's/^from //p' kit.lock)
   snapshot=$(mktemp -d)
   for dir in "${DIRS[@]}"; do
     [ -d "$dir" ] && mkdir -p "$snapshot/$dir" && cp -R "$dir/." "$snapshot/$dir/"
   done
-  install_from "$snapshot" "$version"
+  install_from "$snapshot" "$version" "$from"
   rm -r -- "${snapshot:?}"
   echo "kit: pruned to $(files | wc -l | tr -d ' ') files"
   check

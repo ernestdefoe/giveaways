@@ -7,20 +7,35 @@
   // that doesn't space itself (the discussion title field); a kit chip that follows zeroes it with this same rule.
   // Baseline, like every core and FoF header item: vertical-align: middle sat the chip 3px below FoF Polls' pill.
   .ComposerBody-header > .@{p}-ComposerChip-item {
-    margin-inline-start: 15px;
-    margin-inline-end: 15px;
     vertical-align: baseline;
   }
 
-  .ComposerBody-header > li:has(+ .@{p}-ComposerChip-item),
-  .ComposerBody-header > li:has(+ .@{p}-ComposerChip-item) > * {
-    margin-inline-end: 0;
+  // Side by side (tablet and up): 15px on each side of the pill, the neighbour's facing margins neutralised.
+  @media @tablet-up {
+    .ComposerBody-header > .@{p}-ComposerChip-item {
+      margin-inline-start: 15px;
+      margin-inline-end: 15px;
+    }
+
+    .ComposerBody-header > li:has(+ .@{p}-ComposerChip-item),
+    .ComposerBody-header > li:has(+ .@{p}-ComposerChip-item) > * {
+      margin-inline-end: 0;
+    }
+
+    // First in the header (a new discussion): no leading gap.
+    .ComposerBody-header > .@{p}-ComposerChip-item:first-child {
+      margin-inline-start: 0;
+    }
   }
 
-  // First in the header (a new discussion): no leading gap.
-  .ComposerBody-header > .@{p}-ComposerChip-item:first-child {
-    margin-inline-start: 0;
-  }
+  // On a phone the header items stack as full-width rows: no horizontal margin, so the chip lines up with every
+  // other row (kit 1.0.4–1.0.6 indented it 15px there; Brainstorm 1.3.5).
+  .phone({
+    .ComposerBody-header > .@{p}-ComposerChip-item {
+      margin-inline-start: 0;
+      margin-inline-end: 0;
+    }
+  });
 
   .@{p}-ComposerChip {
     .focus-ring();
