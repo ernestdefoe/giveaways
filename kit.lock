@@ -1,5 +1,5 @@
-version 1.0.3
+version 1.0.5
 8e34d2c3f1ee9f448accf2117af8adab79e6711822ff4040404b6b847ed6a5d4 js/src/common/kit/k.ts
-27b6a9e6188de1fcc90f9ba9f57c1ef079a1603a071c2b061ac4c9f042c691cc js/src/forum/kit/composerChip.tsx
-737a768560e21a966c6f837c406b99ff5ff4e580adbf9bda4d24a77627892f6f less/kit/base.less
-0ed13127593b111a7d12d782fc12da634190985fba57bce8bc24901b5407f731 less/kit/chip.less
+e6f0fe4ae0bc1f9bacdff7b12bfeaaf4ff3d0fb5a72c80a1d76d12cfa22c2f21 js/src/forum/kit/composerChip.tsx
+b496ce6fc1e3dc3765ff31e57f08788b8e1ff201c3ca795ae23f0e7fb77348f1 less/kit/base.less
+c513155724d249a297080187c0b91b9a172f9ea0961fb8c79522f0d284f5c03a less/kit/chip.less

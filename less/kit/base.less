@@ -1,6 +1,8 @@
 // UI kit, shared helpers. Every kit file holds ONLY mixins, so importing one prints nothing; an
 // extension imports the files inside its own namespace (#edkit-Prefix) and calls the pieces it uses.
-// Colours: Flarum 2's CSS properties only. Breakpoint: core's @phone. No dollar sign anywhere (bin/kit check).
+// Colours: Flarum 2's CSS properties only. Text in core's muted or control colour is mixed 80% with --text-color:
+// core's default muted colour is 4.22:1 on white and 3.58:1 on --control-bg (4.5 needed); mixed it is 5.74 and 4.87.
+// Breakpoint: core's @phone. No dollar sign anywhere (bin/kit check).
 
 // Rules for phones, at core's own breakpoint (never a hand-written max-width: 767px).
 .phone(@rules) {

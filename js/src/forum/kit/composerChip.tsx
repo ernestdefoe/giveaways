@@ -20,19 +20,20 @@ export interface ComposerChipOptions {
   /** Whether to show it at all, e.g. a permission. Default: always. */
   visible?: (body: any) => boolean;
   onclick: (body: any) => void;
-  /** Which composers get it. Default both. */
-  composers?: ('discussion' | 'reply')[];
+  /** Which composers get it. Default discussion + reply; 'edit' adds the edit-post composer. */
+  composers?: ('discussion' | 'reply' | 'edit')[];
 }
 
 const PATHS = {
   discussion: 'flarum/forum/components/DiscussionComposer',
   reply: 'flarum/forum/components/ReplyComposer',
+  edit: 'flarum/forum/components/EditPostComposer',
 };
 
 // The header order. A discussion's chips come before the title field; in a reply the discussion's
 // title must stay FIRST, because phones lift the first header item into the top bar (FoF Polls uses
 // the same two numbers).
-const PRIORITY = { discussion: 1, reply: -10 };
+const PRIORITY = { discussion: 1, reply: -10, edit: -10 };
 
 /**
  * Adds a chip ("Add poll") to the composer header, in the FoF Polls pill style, with the spacing core's
@@ -40,7 +41,7 @@ const PRIORITY = { discussion: 1, reply: -10 };
  * never by prototype. Call it from the forum initializer.
  */
 export default function addComposerChip(options: ComposerChipOptions): void {
-  const composers = options.composers || ['discussion', 'reply'];
+  const composers = options.composers || (['discussion', 'reply'] as ('discussion' | 'reply' | 'edit')[]);
 
   composers.forEach((which) => {
     extend(PATHS[which], 'headerItems', function (this: any, items: ItemList<Mithril.Children>) {
@@ -65,10 +66,14 @@ export default function addComposerChip(options: ComposerChipOptions): void {
     });
   });
 
-  // Deliberate, and the same as FoF Polls: with no focusOnSelector, core focuses the composer's FIRST
-  // input when a reply opens, which is this chip, so the member's typing goes nowhere. This points it at
-  // the text editor, and only when nothing (core, another extension) has set one already (??=).
-  flarum.reg.onLoad('core', 'forum/components/ReplyComposer', (ReplyComposer: any) => {
-    ReplyComposer.focusOnSelector ??= () => '.TextEditor-editor';
-  });
+  // Deliberate, and the same as FoF Polls: with no focusOnSelector, core focuses the composer's FIRST input when a
+  // reply (or an edit) opens, which is this chip, so the member's typing goes nowhere. This points it at the text
+  // editor, and only when nothing (core, another extension) has set one already (??=).
+  composers
+    .filter((which) => which !== 'discussion')
+    .forEach((which) => {
+      flarum.reg.onLoad('core', PATHS[which].replace('flarum/', ''), (Composer: any) => {
+        Composer.focusOnSelector ??= () => '.TextEditor-editor';
+      });
+    });
 }
